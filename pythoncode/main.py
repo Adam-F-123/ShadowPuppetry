@@ -1,27 +1,30 @@
-from pythoncode.generate_dict import dictionary as dict
+from generate_dict import dictionary as dict
 
 import cv2
 import numpy as np
-import pythoncode.parameters as param
-from pythoncode.wk_markers_1 import custom_markers as mrk
+import parameters as param
+import wk_markers_1 as mrk 
+import udp_packaging as udp
 
 
 # Choose the dictionary of marker patterns to search for.
 # The camera detector and the printed markers must use the same dictionary.
 # DICT_6X6_250 means 6-by-6-bit patterns, with up to 250 different IDs.
-DICTIONARY_ID = mrk
+DICTIONARY_ID = param.DICTIONARY_ID
 
 # Build the dictionary object used by OpenCV's detector.
-dictionary = cv2.aruco.getPredefinedDictionary(DICTIONARY_ID)
+dictionary = mrk.wk_marker_dictionary
+# dictionary = cv2.aruco.getPredefinedDictionary(DICTIONARY_ID)
+print(dictionary)
 
 # Create the detector's settings object.
 # The default settings are a good starting point; they can be tuned later.
 detector_parameters = cv2.aruco.DetectorParameters()
 
+# Specifc parameters (a few of many)
 detector_parameters.adaptiveThreshWinSizeMin = 3
 detector_parameters.adaptiveThreshWinSizeMax = 31
 detector_parameters.adaptiveThreshWinSizeStep = 4
-
 
 # Create the detector object. It will use the dictionary and settings above
 # each time it searches a camera image for markers.
@@ -152,10 +155,17 @@ try:
                     # frame. Since marker_length is in meters, these values
                     # are in meters too.
                     x, y, z = translation_vector.flatten()
+
+                    # send to Unity as fast as it can recognize new positions.
+                    message = f"{x},{y},{z}"
+                    udp.send_to_unity(message)
+
                     print(
-                        f"ID {marker_id}: "
+                        f"ID {marker_id} | {mrk.id_to_name[int(marker_id)]}: "
                         f"x={x:.3f} m, y={y:.3f} m, z={z:.3f} m"
-                    )
+                        )
+
+                    
         else: 
             # print('No ids found.')
             pass

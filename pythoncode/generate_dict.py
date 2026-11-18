@@ -1,5 +1,5 @@
 import cv2
-import pythoncode.parameters as param
+import parameters as param
 
 dictionary = cv2.aruco.getPredefinedDictionary(
     param.DICTIONARY_ID
