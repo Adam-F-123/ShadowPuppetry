@@ -47,13 +47,26 @@ public class PositionReceiver : MonoBehaviour
         receiveThread.Start(); // Starts the receiver thread; it begins running ReceiveData.
     } // Ends Start.
 
+    
+// Unity calls Update once per frame; this method is intended to copy the stored position to the target.
+    void Update()
+    { // Begins Update.
+        if (target != null) // Checks that an Inspector reference was assigned before trying to use it.
+        { // Begins the non-null target condition.
+            lock (positionLock) // Obtains the same lock so the receiver cannot update the value during this read.
+            { // Begins the protected read-and-apply section.
+                target.position = lastestPosition; // Sets the target Transform's world position to the latest received coordinates.
+            } // Releases positionLock after copying the position.
+        } // Ends the non-null target condition.
+    } // Ends Update.
+
     // Waits for UDP messages, decodes their coordinates, and saves valid positions for Update to use.
     void ReceiveData()
     { // Begins ReceiveData.
-        IPEndPoint remoteEndPoint = new IPEndPoint(IPAddress.Any, 0) // Intended endpoint placeholder populated with the sender's address and port by Receive.
+        IPEndPoint remoteEndPoint = new IPEndPoint(IPAddress.Any, 0); // Intended endpoint placeholder populated with the sender's address and port by Receive.
 
         // Repeatedly wait for and process datagrams until the client is disposed or an exit condition occurs.
-        while (true)
+        while(true)
         { // Begins the receive loop.
             try // Handles expected shutdown and other packet-processing errors without crashing the thread immediately.
             { // Begins the try block.
@@ -64,9 +77,9 @@ public class PositionReceiver : MonoBehaviour
 
                 if (values.length == 3) // Checks whether there are exactly three fields, one for each coordinate; C# arrays use Length.
                 { // Begins the three-coordinate condition.
-                    float x = float.Parse(values[0]) // Parses the first text field as the X coordinate.
-                    float y = float.Parse(values[1]) // Parses the second text field as the Y coordinate.
-                    float z = float.Parse(values[2]) // Parses the third text field as the Z coordinate.
+                    float x = float.Parse(values[0]); // Parses the first text field as the X coordinate.
+                    float y = float.Parse(values[1]); // Parses the second text field as the Y coordinate.
+                    float z = float.Parse(values[2]); // Parses the third text field as the Z coordinate.
 
                     lock (positionLock) // Obtains the shared-data lock while changing the latest position.
                     { // Begins the protected section.
@@ -84,26 +97,15 @@ public class PositionReceiver : MonoBehaviour
             } // Ends the general error handler.
         } // Ends the receive loop.
     } // Ends ReceiveData.
+
+    // Unity calls OnDestroy when this component is being removed or its GameObject is destroyed.
+    void OnDestroy()
+    { // Begins OnDestroy.
+        if (client != null) // Avoids closing the UDP client if Start did not create it.
+            client.Close(); // Closes the socket, which should unblock a pending receive on the receiver thread.
+
+        if (receiveThread != null && receiveThread.IsAlive) // Confirms a thread exists and is still running before waiting for it.
+            receiveThread.Join(100); // Waits up to 100 milliseconds for the background receiver thread to finish.
+    } // Ends OnDestroy.
 } // Ends the PositionReceiver class as currently written.
 
-// Unity calls Update once per frame; this method is intended to copy the stored position to the target.
-void Update()
-{ // Begins Update.
-    if (target != null) // Checks that an Inspector reference was assigned before trying to use it.
-    { // Begins the non-null target condition.
-        lock (positionLock) // Obtains the same lock so the receiver cannot update the value during this read.
-        { // Begins the protected read-and-apply section.
-            target.position = lastestPosition; // Sets the target Transform's world position to the latest received coordinates.
-        } // Releases positionLock after copying the position.
-    } // Ends the non-null target condition.
-} // Ends Update.
-
-// Unity calls OnDestroy when this component is being removed or its GameObject is destroyed.
-void OnDestroy()
-{ // Begins OnDestroy.
-    if (client != null) // Avoids closing the UDP client if Start did not create it.
-        client.Close(); // Closes the socket, which should unblock a pending receive on the receiver thread.
-
-    if (receiveThread != null && receiveThread.IsAlive) // Confirms a thread exists and is still running before waiting for it.
-        receiveThread.Join(100) // Waits up to 100 milliseconds for the background receiver thread to finish.
-} // Ends OnDestroy.
