@@ -100,6 +100,8 @@ try:
         # as valid markers; we don't need it for the basic example.
         corners, ids, rejected_candidates = detector.detectMarkers(frame)
 
+        print(f'corners: {corners}')
+
        
         # Draw over a copy so the original camera frame remains unchanged.
         display_frame = frame.copy()
@@ -155,9 +157,14 @@ try:
                     # frame. Since marker_length is in meters, these values
                     # are in meters too.
                     x, y, z = translation_vector.flatten()
+                    
+                    if marker_id == 1: # For player character
+                        rot = udp.camera_plane_rotation(marker_corners)
+                    else: # for any other marker
+                        rot = None
 
                     # send to Unity as fast as it can recognize new positions.
-                    message = f"{x},{y},{z}"
+                    message = f"{x},{y},{z},{rot}"
                     udp.send_to_unity(message)
 
                     print(
