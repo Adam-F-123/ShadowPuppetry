@@ -83,6 +83,12 @@ marker_object_points = np.array([
 
 try:
     # Keep processing camera frames until the user presses q or Esc.
+
+    # Initialize Held Positions (Approximate positions)
+    holdvalue_topleft = -500, 250, 0
+    holdvalue_bottomright = 500, -250, 0
+    holdvalue_player= 0, 0, 0
+
     while True:
         # Read one frame from the camera.
         # success is True if a frame was received; frame is the image itself.
@@ -157,14 +163,25 @@ try:
                     # frame. Since marker_length is in meters, these values
                     # are in meters too.
                     x, y, z = translation_vector.flatten()
-                    
+
+                    # Extract Rotation
                     if marker_id == 1: # For player character
                         rot = udp.camera_plane_rotation(marker_corners)
                     else: # for any other marker
                         rot = None
 
+                    # Location Remapping, includign using previous values if you can't see one.
+                    if marker_id == 1: # Player
+                        holdvalue_player = x, y, z
+                    elif marker_id == 2: # top left
+                        holdvalue_topleft = x, y, z
+                    elif marker_id == 3: # bottom right
+                        holdvalue_bottomright = x, y, z
+
+                    x_percent, y_percent, z_player = udp.location_remapping(holdvalue_player, holdvalue_topleft, holdvalue_bottomright)
+
                     # send to Unity as fast as it can recognize new positions.
-                    message = f"{x},{y},{z},{rot}"
+                    message = f"{x_percent},{y_percent},{z_player},{rot}"
                     udp.send_to_unity(message)
 
                     print(
